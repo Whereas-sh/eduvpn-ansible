@@ -1,0 +1,9 @@
+- name: Basiscontrole Proxmox-nodes
+  hosts: proxmox
+  tasks:
+    - name: Toon hostnaam en OS
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} draait {{ ansible_distribution }} {{ ansible_distribution_version }}"
+    - name: Controleer clusterstatus
+      ansible.builtin.command: pvecm status
+      changed_when: false
