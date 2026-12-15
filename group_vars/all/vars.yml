@@ -1,0 +1,4 @@
+proxmox_api_host: 10.65.0.19
+proxmox_api_user: root@pam
+proxmox_api_token_id: ansible
+proxmox_api_token_secret: "{{ vault_proxmox_token_secret }}"
