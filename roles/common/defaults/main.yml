@@ -1,0 +1,4 @@
+common_packages:
+  - qemu-guest-agent
+  - chrony
+  - curl

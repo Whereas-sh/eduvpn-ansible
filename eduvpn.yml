@@ -1,0 +1,6 @@
+- name: eduVPN-server configureren
+  hosts: eduvpn
+  become: true
+  roles:
+    - common
+

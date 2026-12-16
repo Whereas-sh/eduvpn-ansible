@@ -1,0 +1,4 @@
+- name: Herstart SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
