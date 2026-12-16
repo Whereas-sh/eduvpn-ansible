@@ -21,6 +21,7 @@
         storage: "{{ proxmox_storage }}"
         format: raw
         timeout: 300
+      register: kloon
 
     - name: Stel het IP-adres in via cloud-init
       community.proxmox.proxmox_kvm:
@@ -28,6 +29,7 @@
         update: true
         ipconfig:
           ipconfig0: "ip={{ eduvpn_vm.ip }}/{{ eduvpn_vm.prefix }},gw={{ eduvpn_vm.gateway }}"
+      when: kloon.changed
 
     - name: Start de VM
       community.proxmox.proxmox_kvm:
