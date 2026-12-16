@@ -1,0 +1,58 @@
+- name: Laat cloud-init de hostnaam en /etc/hosts met rust
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-eduvpn.cfg
+    content: |
+      preserve_hostname: true
+      manage_etc_hosts: false
+    mode: "0644"
+
+- name: Zet de hostnaam op de FQDN
+  ansible.builtin.hostname:
+    name: "{{ eduvpn_fqdn }}"
+  notify: Herstart server
+
+- name: Zet de FQDN in de cloud-init-template voor /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/cloud/templates/hosts.debian.tmpl
+    line: "{{ ansible_facts['default_ipv4']['address'] }} {{ eduvpn_fqdn }} {{ inventory_hostname }}"
+
+- name: Zet de FQDN in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ ansible_facts['default_ipv4']['address'] }} {{ eduvpn_fqdn }} {{ inventory_hostname }}"
+
+- name: Voer de reboot nu uit als de hostnaam veranderd is
+  ansible.builtin.meta: flush_handlers
+
+- name: Download het deploy-script
+  ansible.builtin.get_url:
+    url: "{{ eduvpn_deploy_url }}"
+    dest: /root/eduvpn-deploy-v3.tar.gz
+    mode: "0644"
+
+- name: Pak het deploy-script uit
+  ansible.builtin.unarchive:
+    src: /root/eduvpn-deploy-v3.tar.gz
+    dest: /root
+    remote_src: true
+    creates: /root/deploy/deploy_debian.sh
+
+- name: Installeer eduVPN (alleen als het er nog niet staat)
+  ansible.builtin.shell: >
+    printf '%s\n\n%s\n' '{{ eduvpn_fqdn }}' '{{ eduvpn_auto_update }}'
+    | ./deploy_debian.sh
+  args:
+    chdir: /root/deploy
+    creates: /etc/vpn-user-portal/config.php
+
+- name: Haal de bestaande eduVPN-gebruikers op
+  ansible.builtin.command: runuser -u www-data -- vpn-user-portal-account --list
+  register: eduvpn_users
+  changed_when: false
+
+- name: Maak de testgebruiker aan
+  ansible.builtin.command: >
+    runuser -u www-data -- vpn-user-portal-account
+    --add {{ eduvpn_testuser }} --password {{ eduvpn_testuser_password }}
+  when: eduvpn_testuser not in eduvpn_users.stdout_lines
+  no_log: true
