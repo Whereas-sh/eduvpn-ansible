@@ -1,0 +1,41 @@
+- name: eduVPN-VM aanmaken op Proxmox
+  hosts: localhost
+  gather_facts: false
+  module_defaults:
+    community.proxmox.proxmox_kvm:
+      api_host: "{{ proxmox_api_host }}"
+      api_user: "{{ proxmox_api_user }}"
+      api_token_id: "{{ proxmox_api_token_id }}"
+      api_token_secret: "{{ proxmox_api_token_secret }}"
+      validate_certs: false
+      node: "{{ eduvpn_vm.node }}"
+
+  tasks:
+    - name: Kloon de template naar de eduVPN-VM
+      community.proxmox.proxmox_kvm:
+        clone: "{{ template_name }}"
+        vmid: "{{ template_id }}"
+        newid: "{{ eduvpn_vm.id }}"
+        name: "{{ eduvpn_vm.name }}"
+        full: true
+        storage: "{{ proxmox_storage }}"
+        format: raw
+        timeout: 300
+
+    - name: Stel het IP-adres in via cloud-init
+      community.proxmox.proxmox_kvm:
+        vmid: "{{ eduvpn_vm.id }}"
+        update: true
+        ipconfig:
+          ipconfig0: "ip={{ eduvpn_vm.ip }}/{{ eduvpn_vm.prefix }},gw={{ eduvpn_vm.gateway }}"
+
+    - name: Start de VM
+      community.proxmox.proxmox_kvm:
+        vmid: "{{ eduvpn_vm.id }}"
+        state: started
+
+    - name: Wacht tot SSH bereikbaar is
+      ansible.builtin.wait_for:
+        host: "{{ eduvpn_vm.ip }}"
+        port: 22
+        timeout: 300
