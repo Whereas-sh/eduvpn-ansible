@@ -23,6 +23,17 @@
         timeout: 300
       register: kloon
 
+    - name: Zet de VM onder HA-beheer
+      community.proxmox.proxmox_cluster_ha_resources:
+        api_host: "{{ proxmox_api_host }}"
+        api_user: "{{ proxmox_api_user }}"
+        api_token_id: "{{ proxmox_api_token_id }}"
+        api_token_secret: "{{ proxmox_api_token_secret }}"
+        validate_certs: false
+        name: "vm:{{ eduvpn_vm.id }}"
+        state: present
+        hastate: started
+
     - name: Stel het IP-adres in via cloud-init
       community.proxmox.proxmox_kvm:
         vmid: "{{ eduvpn_vm.id }}"
