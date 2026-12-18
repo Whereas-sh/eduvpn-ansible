@@ -56,3 +56,10 @@
     --add {{ eduvpn_testuser }} --password {{ eduvpn_testuser_password }}
   when: eduvpn_testuser not in eduvpn_users.stdout_lines
   no_log: true
+
+- name: Maak de admin-gebruikers admin in eduVPN
+  ansible.builtin.lineinfile:
+    path: /etc/vpn-user-portal/config.php
+    regexp: "^\\s*(//\\s*)?'adminUserIdList'"
+    line: "    'adminUserIdList' => {{ eduvpn_admin_users | to_json }},"
+    backup: true

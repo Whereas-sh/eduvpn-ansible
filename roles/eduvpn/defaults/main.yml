@@ -3,3 +3,6 @@ eduvpn_auto_update: "n"
 eduvpn_deploy_url: https://cdn.eduvpn.org/deploy/v3.tar.gz
 eduvpn_testuser: testuser
 eduvpn_testuser_password: "{{ vault_eduvpn_testuser_password }}"
+
+eduvpn_admin_users:
+  - testuser
