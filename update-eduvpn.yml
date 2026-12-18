@@ -1,0 +1,26 @@
+- name: eduVPN-updates installeren
+  hosts: eduvpn
+  become: true
+  tasks:
+    - name: Werk de pakketlijst bij
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+    - name: Haal de pakketnamen uit de eduVPN-repository
+      ansible.builtin.shell: awk '/^Package:/ {print $2}' /var/lib/apt/lists/repo.eduvpn.org_*_Packages | sort -u
+      register: eduvpn_repo
+      changed_when: false
+      check_mode: false
+
+    - name: Verzamel de geinstalleerde pakketten
+      ansible.builtin.package_facts:
+
+    - name: Werk alleen de eduVPN-pakketten bij
+      ansible.builtin.apt:
+        name: "{{ eduvpn_repo.stdout_lines | intersect(ansible_facts.packages.keys() | list) }}"
+        state: latest
+        only_upgrade: true
+
+    - name: Controleer of een reboot nodig is
+      ansible.builtin.include_tasks: tasks/reboot-check.yml

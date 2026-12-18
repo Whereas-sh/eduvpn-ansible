@@ -1,0 +1,30 @@
+- name: Zorg dat needrestart aanwezig is
+  ansible.builtin.apt:
+    name: needrestart
+    state: present
+
+- name: Controleer of een reboot nodig is
+  ansible.builtin.command: needrestart -b -r l
+  register: needrestart_out
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Bepaal of de kernel een reboot vraagt
+  ansible.builtin.set_fact:
+    reboot_nodig: "{{ (needrestart_out.stdout | default('') | regex_search('NEEDRESTART-KSTA: (\\d)', '\\1') | default(['1'], true) | first | int) > 1 }}"
+
+- name: Vraag toestemming voor een reboot
+  ansible.builtin.pause:
+    prompt: "Reboot nodig voor {{ inventory_hostname }} (nieuwe kernel). Typ 'ja' om nu te rebooten"
+  register: toestemming
+  when: reboot_nodig | bool
+
+- name: Reboot de server
+  ansible.builtin.reboot:
+  when: reboot_nodig | bool and (toestemming.user_input | default('') | lower) == 'ja'
+
+- name: Meld dat de reboot nog openstaat
+  ansible.builtin.debug:
+    msg: "Reboot overgeslagen. Draai het playbook later opnieuw om alsnog te rebooten."
+  when: reboot_nodig | bool and (toestemming.user_input | default('') | lower) != 'ja'
